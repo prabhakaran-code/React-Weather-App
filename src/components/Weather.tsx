@@ -10,7 +10,15 @@ import wind_icon from "../assets/wind.png";
 import { useRef, useState } from "react";
 import { toast } from "react-toastify";
 
-const allIcons = {
+type WeatherDataType = {
+  humidity: number;
+  wind_speed: number;
+  temperature: number;
+  location: string;
+  icon: string;
+};
+
+const allIcons: Record<string, string> = {
   "01d": clear_icon,
   "01n": clear_icon,
   "02d": cloud_icon,
@@ -28,11 +36,11 @@ const allIcons = {
 };
 
 const Weather = () => {
-  const inputRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const [weatherData, setWeatherData] = useState(false);
+  const [weatherData, setWeatherData] = useState<WeatherDataType | false>(false);
 
-  const search = async (city) => {
+  const search = async (city?: string) => {
     const cityName = city?.trim();
 
     if (!cityName) {
@@ -47,7 +55,7 @@ const Weather = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        switch (data.code) {
+        switch (data.cod) {
           case 401:
             toast.error("Invalid API configuration");
             break;
@@ -70,63 +78,62 @@ const Weather = () => {
         icon,
       });
     } catch (error) {
-      toast.error("Failed to fetch weather data", error);
+      console.error(error);
+      toast.error("Failed to fetch weather data");
       setWeatherData(false);
     }
   };
 
   return (
-    <>
-      <div className="weather">
-        <div className="search-bar">
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Search"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                search(inputRef.current?.value);
-              }
-            }}
-          />
+    <div className="weather">
+      <div className="search-bar">
+        <input
+          ref={inputRef}
+          type="text"
+          placeholder="Search"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              search(inputRef.current?.value);
+            }
+          }}
+        />
+        <img
+          src={search_icon}
+          alt="search_icon"
+          onClick={() => search(inputRef.current?.value)}
+        />
+      </div>
+
+      {weatherData && (
+        <>
           <img
-            src={search_icon}
-            alt="search_icon"
-            onClick={() => search(inputRef.current?.value)}
+            src={weatherData.icon}
+            alt="weather_icon"
+            className="weather-icon"
           />
-        </div>
+          <p className="temperature">{weatherData.temperature}°c</p>
+          <p className="location">{weatherData.location}</p>
 
-        {weatherData && (
-          <>
-            <img
-              src={weatherData.icon}
-              alt="weather_icon"
-              className="weather-icon"
-            />
-            <p className="temperature">{weatherData.temperature}°c</p>
-            <p className="location">{weatherData.location}</p>
-
-            <div className="weather-data">
-              <div className="col">
-                <img src={humidity_icon} alt="humidity_icon" />
-                <div>
-                  <p>{weatherData.humidity}%</p>
-                  <span>Humidity</span>
-                </div>
-              </div>
-
-              <div className="col">
-                <img src={wind_icon} alt="wind_icon" />
-                <div>
-                  <p>{weatherData.wind_speed}Km/h</p>
-                  <span>Wind Speed</span>
-                </div>
+          <div className="weather-data">
+            <div className="col">
+              <img src={humidity_icon} alt="humidity_icon" />
+              <div>
+                <p>{weatherData.humidity}%</p>
+                <span>Humidity</span>
               </div>
             </div>
-          </>
-        )}
-      </div>
-    </>
+
+            <div className="col">
+              <img src={wind_icon} alt="wind_icon" />
+              <div>
+                <p>{weatherData.wind_speed}Km/h</p>
+                <span>Wind Speed</span>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
   );
 };
 
